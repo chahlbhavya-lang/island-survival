@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Island Raiders 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:white;font-family:system-ui,Arial;touch-action:none}
+#screen{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100dvw,calc(100dvh * 9 / 16));height:min(100dvh,calc(100dvw * 16 / 9));aspect-ratio:9/16;overflow:hidden;background:#071d2b}
+#game{position:absolute;inset:0}#brand{position:absolute;left:9px;top:9px;z-index:4;background:#092b40ef;border:1px solid #9edce777;border-radius:11px;padding:7px 9px;font-size:11px;font-weight:900;letter-spacing:.4px;box-shadow:0 5px 18px #0015;pointer-events:none}#brand small{display:block;color:#a9d5df;font-size:9px;font-weight:600;letter-spacing:0}#profileName{color:#ffd66b}#hud{position:absolute;top:62px;left:8px;right:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3;pointer-events:none}
+.stat{background:#092b40ed;border:1px solid #8bd2df88;border-radius:8px;padding:6px 3px;text-align:center;font-size:10px;white-space:nowrap;box-shadow:0 4px 12px #0015}
+#top{position:absolute;right:8px;top:8px;display:grid;gap:5px;z-index:5}
+button{border:1px solid #a8e5ef88;background:linear-gradient(#1c6073,#0b2c40);color:white;border-radius:10px;padding:10px 12px;font-weight:800;font-size:12px;box-shadow:0 4px 12px #0007}
+button:disabled{opacity:.4}button:active{transform:scale(.96)}
+#message{position:absolute;top:132px;left:50%;transform:translateX(-50%);z-index:4;background:#092b40df;border:1px solid #8bd2df66;padding:6px 8px;border-radius:9px;font-size:10px;width:calc(100% - 24px);text-align:center}
+#joy{position:absolute;left:12px;bottom:14px;width:100px;height:100px;border-radius:50%;background:#b9e8f022;border:2px solid #d7f5ff88;z-index:6;touch-action:none}
+#stick{position:absolute;width:43%;height:43%;left:28.5%;top:28.5%;border-radius:50%;background:linear-gradient(#e4fbffdd,#5c9eb9dd);border:2px solid white}
+#actions{position:absolute;right:10px;bottom:12px;display:grid;grid-template-columns:repeat(2,minmax(70px,1fr));gap:5px;z-index:6;width:calc(100% - 132px)}#actions button{min-width:0;min-height:36px;padding:6px 4px;font-size:10px}#fireBtn{background:linear-gradient(#a65a3d,#653324);border-color:#f4b17b}
+#panel,#start{position:absolute;z-index:20;background:#061824f2;border:1px solid #8ed3df99;border-radius:16px;box-shadow:0 15px 50px #000b}
+#panel{display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,92vw);max-height:78vh;overflow:auto;padding:16px}
+#panel h2{margin:0 0 8px}#panel p{font-size:12px;color:#c6e3e9}#items{display:grid;gap:7px}#items button{width:100%;text-align:left}
+#start{inset:0;border:0;border-radius:0;display:grid;place-items:center;padding:20px;text-align:center}
+#start .box{max-width:370px;background:#0b2c40;border:1px solid #78c4d477;border-radius:18px;padding:22px}
+#start h1{font-size:25px;margin:0 0 8px}#start p{font-size:13px;color:#c5e1e9;line-height:1.5}
+#saveStatus{font-size:11px;color:#a9e8bb;margin-top:8px}
+@media(max-height:620px){#joy{width:76px;height:76px}#actions button{min-height:29px;font-size:9px}#actions{bottom:8px}#message{top:120px}}
+#loading{position:absolute;inset:0;z-index:50;background:#000;display:grid;place-items:center;transition:opacity .5s ease}#loading img{width:82%;max-height:66%;object-fit:contain}#loading .loadtxt{position:absolute;bottom:12%;font-size:11px;letter-spacing:3px;color:#fff;font-weight:800}
+#crashIntro{display:none;position:absolute;inset:0;z-index:40;overflow:hidden;background:#071c31}
+#crashIntro.play{display:block}
+.cinemaSky{position:absolute;inset:0 0 48%;background:linear-gradient(#142d50 0%,#df805b 68%,#f3c18a 100%);overflow:hidden}
+.cinemaSun{position:absolute;width:70px;height:70px;border-radius:50%;background:#ffd88c;filter:blur(2px);left:64%;top:27%;box-shadow:0 0 55px #ffc66a88}
+.cinemaCloud{position:absolute;width:180px;height:35px;border-radius:50%;background:#d4dce2;filter:blur(8px);opacity:.7}
+.cloudA{left:-35px;top:28%}.cloudB{right:-60px;top:49%;transform:scale(1.4)}
+.cinemaOcean{position:absolute;left:-20%;right:-20%;top:51%;height:58%;background:repeating-linear-gradient(177deg,#0c7895 0 5px,#0a526f 6px 10px,#147f9a 11px 13px);transform:perspective(220px) rotateX(7deg);}
+.cinemaIsland{position:absolute;bottom:16%;left:50%;width:78%;height:23%;transform:translateX(-50%);border-radius:55% 55% 10% 10%;background:linear-gradient(#4e8b50 0 22%,#b9a16e 23% 39%,#6e5138 40%);box-shadow:0 -15px 24px #1c533d;}
+.cinemaIsland i{position:absolute;bottom:67%;width:10px;height:55px;background:#57412b;border-radius:8px;transform:rotate(-18deg)}.cinemaIsland i:before{content:"";position:absolute;width:48px;height:25px;left:-19px;top:-8px;background:#287c49;border-radius:100% 0 100% 0;transform:rotate(-25deg)}.cinemaIsland i:nth-child(1){left:24%}.cinemaIsland i:nth-child(2){left:65%;transform:scale(.8) rotate(15deg)}.cinemaIsland i:nth-child(3){left:82%;transform:scale(.7) rotate(-12deg)}
+.cinemaPlane{position:absolute;left:50%;top:19%;width:150px;height:70px;transform:translateX(-50%) rotate(-12deg);animation:planeCrash 7s cubic-bezier(.5,.05,.8,.35) forwards;z-index:4}
+.planeBody{position:absolute;left:12px;top:28px;width:128px;height:16px;border-radius:80% 45% 45% 80%;background:linear-gradient(#f5f5ef,#8c9ba5);box-shadow:0 2px 5px #0018}.planeWing{position:absolute;left:50px;top:4px;width:30px;height:58px;background:linear-gradient(90deg,#9caab4,#edf1ed,#778b99);clip-path:polygon(42% 0,62% 0,100% 100%,0 76%)}.planeTail{position:absolute;left:12px;top:12px;width:28px;height:28px;background:#c9d1d5;clip-path:polygon(0 0,100% 65%,0 100%)}.planeFire{position:absolute;left:0;top:20px;width:35px;height:28px;background:radial-gradient(circle,#fff5a1,#ff8a22 45%,#e6321e 70%,transparent);filter:blur(4px);opacity:0;animation:fireTrail 7s forwards}
+.cinemaSplash{position:absolute;left:50%;top:73%;width:12px;height:12px;border:3px solid #d8f5f5;border-radius:50%;opacity:0;animation:splash 7s forwards;z-index:5}.cinemaSurvivor{position:absolute;left:47%;bottom:17%;width:42px;height:18px;border-radius:50%;background:#24384a;opacity:0;transform:rotate(-12deg);z-index:7;animation:wake 7s forwards}.cinemaSurvivor i{position:absolute;right:2px;top:-14px;width:13px;height:13px;border-radius:50%;background:#bd805b}.cinemaSurvivor b{position:absolute;left:8px;top:2px;width:25px;height:7px;border-radius:8px;background:#273c55}.cinemaSmoke{position:absolute;left:49%;top:69%;width:15px;height:15px;border-radius:50%;background:#42484c;filter:blur(8px);opacity:0;animation:smoke 7s forwards;z-index:6}
+.cinemaCaption{position:absolute;left:8%;right:8%;top:7%;text-align:center;text-shadow:0 2px 8px #000;z-index:8}.cinemaCaption small{display:block;color:#ffd16a;letter-spacing:3px;font-size:9px;font-weight:900}.cinemaCaption strong{display:block;margin-top:9px;font-size:21px;letter-spacing:1px}.cinemaCaption span{display:block;margin-top:7px;font-size:11px;color:#e4edf2}
+.cinemaSkip{position:absolute;bottom:5%;width:100%;text-align:center;color:#d9e8ef;font-size:9px;letter-spacing:3px;opacity:.75;z-index:8}
+@keyframes planeCrash{0%{top:18%;left:15%;transform:translateX(-50%) rotate(-4deg) scale(.72)}28%{top:30%;left:48%;transform:translateX(-50%) rotate(9deg) scale(1)}50%{top:43%;left:69%;transform:translateX(-50%) rotate(27deg) scale(.9)}72%{top:63%;left:57%;transform:translateX(-50%) rotate(66deg) scale(.72)}90%,100%{top:75%;left:53%;transform:translateX(-50%) rotate(100deg) scale(.35);opacity:0}}
+@keyframes fireTrail{0%,28%{opacity:0}40%,100%{opacity:1;transform:scale(1.7)}}
+@keyframes splash{0%,76%{opacity:0;transform:translate(-50%,-50%) scale(.2)}88%{opacity:1;transform:translate(-50%,-50%) scale(7)}100%{opacity:0;transform:translate(-50%,-50%) scale(10)}}
+@keyframes smoke{0%,80%{opacity:0;transform:scale(.3)}100%{opacity:.85;transform:scale(9)}}
+@keyframes wake{0%,88%{opacity:0;transform:translateY(8px) rotate(-12deg)}94%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:1;transform:translateY(-2px) rotate(0)}}
+</style>
+</head>
+<body>
+<div id="screen">
+<canvas id="game"></canvas>
+<div id="brand">VYRON™ <small>ISLAND TYCOON · <span id="profileName">CAPTAIN</span></small></div>
+<div id="hud">
+<div class="stat">🪙 <b id="coins">120</b></div>
+<div class="stat">🪵 <b id="wood">40</b></div>
+<div class="stat">🌾 <b id="food">0</b></div>
+<div class="stat">🏝️ <b id="islandNo">1</b></div>
+</div>
+<div id="top">
+<button id="shopBtn">⚒ SHOP</button>
+<button id="resetBtn">↻ RESET WORLD</button>
+</div>
+<div id="message">Build • Upgrade • Earn resources • Defend your island</div>
+<div id="joy"><div id="stick"></div></div>
+<div id="actions">
+<button id="landBtn">🏝️ LAND</button>
+<button id="attackBtn">⚔️ ATTACK</button>
+<button id="fireBtn">🔥 FIRE</button>
+<button id="collectBtn">COLLECT</button>
+<button id="farmBtn">🌱 FARM / IDLE</button>
+<button id="followBtn">🚩 FOLLOW: ON</button>
+<button id="raidBtn">⚔️ RAID</button>
+</div>
+<div id="panel">
+<h2 id="panelTitle">Island Shop</h2>
+<p id="panelInfo">Use coins and wood to build and upgrade your island.</p>
+<div id="items"></div>
+<button id="closePanel" style="width:100%;margin-top:12px">CLOSE</button>
+</div>
+<div id="loading">
+<div style="text-align:center">
+<div style="font-size:42px">🏝️</div>
+<strong>ISLAND RAIDERS 3D</strong>
+</div>
+<div class="loadtxt">LOADING YOUR ISLAND...</div>
+</div>
+<div id="crashIntro">
+<div class="cinemaSky">
+<div class="cinemaSun"></div><div class="cinemaCloud cloudA"></div><div class="cinemaCloud cloudB"></div>
+</div>
+<div class="cinemaOcean"></div>
+<div class="cinemaIsland"><i></i><i></i><i></i></div>
+<div class="cinemaPlane">
+<div class="planeBody"></div><div class="planeWing"></div><div class="planeTail"></div><div class="planeFire"></div>
+</div>
+<div class="cinemaSplash"></div><div class="cinemaSmoke"></div>
+<div class="cinemaSurvivor"><i></i><b></b></div>
+<div class="cinemaCaption">
+<small>VYRON™ ORIGINAL STORY</small>
+<strong>A FLIGHT OVER THE UNKNOWN</strong>
+<span>A peaceful journey across the ocean...</span>
+</div>
+<div class="cinemaSkip">YOUR SURVIVAL STORY BEGINS</div>
+</div>
+<div id="start">
+<div class="box">
+<div style="font-size:40px">🏝️</div>
+<h1>ISLAND TYCOON</h1>
+<p>ONE WORLD. ONE JOURNEY.</p>
+<p>Begin your survival story and build your island empire.</p>
+<label for="captain">CAPTAIN NAME</label>
+<input id="captain" maxlength="16" placeholder="ENTER YOUR NAME" style="display:block;width:100%;padding:12px;margin:12px 0;background:#061824;color:white;border:1px solid #8bd2df;border-radius:8px">
+<button id="beginBtn" style="width:100%">ENTER ISLAND</button>
+<p>One world • Single player • Auto-save ON</p>
+<div id="saveStatus">Your island progress saves automatically.</div>
+</div>
+</div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$("game"),ctx=canvas.getContext("2d");
+const W=900,H=1600;
+let state={
+name:"Captain",coins:120,wood:40,food:0,
+islandNo:1,health:100,boatHealth:100,
+player:{x:450,y:790,angle:0},
+warriors:[],trees:[],buildings:[],
+enemies:[],supplies:[],boats:[],
+level:1,farm:0,follow:true,
+day:1,raid:false,worldStarted:false
+};
+let running=false,joyX=0,joyY=0,lastTime=0;
+let cam={x:0,y:0};
+let keys={};
+let objects=[];
+let enemyIsland={x:0,y:0};
+let actionCooldown=0;
+let introPlayed=false;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function say(t){$("message").textContent=t}
+function save(){
+try{localStorage.setItem("vyron_island_world",JSON.stringify(state));$("saveStatus").textContent="Autosave complete ✓"}catch(e){}
+}
+function load(){
+try{
+const d=JSON.parse(localStorage.getItem("vyron_island_world"));
+if(d&&d.worldStarted)state={...state,...d};
+}catch(e){}
+}
+function updateHUD(){
+$("coins").textContent=Math.floor(state.coins);
+$("wood").textContent=Math.floor(state.wood);
+$("food").textContent=Math.floor(state.food);
+$("islandNo").textContent=state.islandNo;
+$("profileName").textContent=state.name.toUpperCase();
+$("followBtn").textContent="🚩 FOLLOW: "+(state.follow?"ON":"OFF");
+}
+function resize(){
+const r=canvas.getBoundingClientRect();
+const d=Math.min(devicePixelRatio||1,2);
+canvas.width=Math.round(r.width*d);
+canvas.height=Math.round(r.height*d);
+ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+}
+window.addEventListener("resize",resize);
+resize();
+function makeWorld(){
+state.trees=[];
+state.buildings=[];
+state.warriors=[];
+state.enemies=[];
+state.supplies=[];
+state.boats=[];
+
+for(let i=0;i<65;i++){
+let a=Math.random()*Math.PI*2;
+let r=170+Math.random()*230;
+state.trees.push({
+x:450+Math.cos(a)*r,
+y:800+Math.sin(a)*r,
+size:18+Math.random()*17,
+health:100
+});
+}
+
+for(let i=0;i<12;i++){
+state.supplies.push({
+x:150+Math.random()*600,
+y:450+Math.random()*700,
+type:i%2?"wood":"food",
+amount:10+Math.floor(Math.random()*15),
+taken:false
+});
+}
+
+for(let i=0;i<5;i++){
+state.warriors.push({
+x:390+i*30,
+y:850,
+health:100,
+angle:0,
+alive:true
+});
+}
+
+state.boats.push({
+x:650,y:900,health:100
+});
+
+state.player.x=450;
+state.player.y=800;
+}
+
+function drawOcean(){
+ctx.fillStyle="#087fa5";
+ctx.fillRect(0,0,W,H);
+
+for(let i=0;i<90;i++){
+let x=(i*137)%W;
+let y=(i*251)%H;
+ctx.strokeStyle="rgba(180,240,255,.13)";
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(x,y,8+(i%15),0,Math.PI);
+ctx.stroke();
+}
+}
+
+function drawIsland(){
+ctx.save();
+
+ctx.fillStyle="#d9c18b";
+ctx.beginPath();
+ctx.ellipse(450,800,370,470,0,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#559c42";
+ctx.beginPath();
+ctx.ellipse(450,800,335,435,0,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#478d3c";
+ctx.beginPath();
+ctx.ellipse(450,800,300,395,0,0,Math.PI*2);
+ctx.fill();
+
+ctx.restore();
+}
+
+function drawTree(t){
+ctx.save();
+ctx.translate(t.x,t.y);
+
+ctx.fillStyle="#75452b";
+ctx.fillRect(-5,0,10,25);
+
+ctx.fillStyle="#155e35";
+ctx.beginPath();
+ctx.arc(0,-5,t.size,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#348c48";
+ctx.beginPath();
+ctx.arc(-8,-12,t.size*.65,0,Math.PI*2);
+ctx.fill();
+
+ctx.restore();
+}
+
+function drawPlayer(){
+let p=state.player;
+ctx.save();
+ctx.translate(p.x,p.y);
+
+ctx.fillStyle="rgba(0,0,0,.25)";
+ctx.beginPath();
+ctx.ellipse(0,15,16,8,0,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#243b72";
+ctx.fillRect(-11,-3,22,27);
+
+ctx.fillStyle="#e9b78c";
+ctx.beginPath();
+ctx.arc(0,-12,12,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#20252d";
+ctx.fillRect(-11,-23,22,7);
+
+ctx.restore();
+}
+
+function drawWarriors(){
+for(let w of state.warriors){
+if(!w.alive)continue;
+ctx.fillStyle="#d9dce5";
+ctx.beginPath();
+ctx.arc(w.x,w.y,10,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#3458a0";
+ctx.fillRect(w.x-8,w.y+5,16,15);
+}
+}
+
+function drawSupplies(){
+for(let s of state.supplies){
+if(s.taken)continue;
+ctx.fillStyle=s.type==="wood"?"#9b592c":"#e5c04b";
+ctx.fillRect(s.x-9,s.y-9,18,18);
+}
+}
+
+function renderWorld(){
+drawOcean();
+drawIsland();
+
+for(let t of state.trees)drawTree(t);
+
+drawSupplies();
+drawWarriors();
+drawPlayer();
+}
+function movePlayer(dt){
+let p=state.player;
+let x=joyX,y=joyY;
+
+if(keys.ArrowUp||keys.w)y=-1;
+if(keys.ArrowDown||keys.s)y=1;
+if(keys.ArrowLeft||keys.a)x=-1;
+if(keys.ArrowRight||keys.d)x=1;
+
+let len=Math.hypot(x,y);
+if(len>1){x/=len;y/=len;}
+
+if(len>.05){
+let speed=190;
+let nx=p.x+x*speed*dt;
+let ny=p.y+y*speed*dt;
+
+if(Math.hypot(nx-450,ny-800)<325){
+p.x=nx;
+p.y=ny;
+p.angle=Math.atan2(y,x);
+}
+}
+}
+
+function updateWarriors(dt){
+for(let w of state.warriors){
+if(!w.alive)continue;
+
+if(state.follow){
+let dx=state.player.x-w.x;
+let dy=state.player.y-w.y;
+let d=Math.hypot(dx,dy);
+
+if(d>45){
+w.x+=dx/d*125*dt;
+w.y+=dy/d*125*dt;
+}
+}
+}
+}
+
+function collectResources(){
+let p=state.player;
+let found=0;
+
+for(let s of state.supplies){
+if(s.taken)continue;
+
+if(Math.hypot(p.x-s.x,p.y-s.y)<65){
+s.taken=true;
+
+if(s.type==="wood")state.wood+=s.amount;
+else state.food+=s.amount;
+
+found++;
+}
+}
+
+if(found){
+say("Resources collected!");
+save();
+updateHUD();
+}else{
+say("Move closer to supplies!");
+}
+}
+
+function chopTree(){
+let p=state.player;
+
+for(let t of state.trees){
+if(Math.hypot(p.x-t.x,p.y-t.y)<65){
+state.wood+=15;
+state.trees.splice(state.trees.indexOf(t),1);
+say("+15 WOOD");
+updateHUD();
+save();
+return;
+}
+}
+say("Move closer to a tree!");
+}
+
+function toggleFollow(){
+state.follow=!state.follow;
+updateHUD();
+save();
+}
+
+function farm(){
+if(state.wood<10){
+say("Need 10 wood to create a farm!");
+return;
+}
+state.wood-=10;
+state.farm++;
+say("Farm constructed!");
+save();
+updateHUD();
+}
+
+function updateGame(dt){
+movePlayer(dt);
+updateWarriors(dt);
+
+actionCooldown=Math.max(0,actionCooldown-dt);
+
+if(state.farm>0 && Math.random()<.01){
+state.food+=state.farm;
+updateHUD();
+}
+}
+
+function gameLoop(time){
+if(!running)return;
+
+let dt=Math.min((time-lastTime)/1000,.04);
+lastTime=time;
+
+updateGame(dt);
+renderWorld();
+
+requestAnimationFrame(gameLoop);
+}
+const joy=$("joy");
+const stick=$("stick");
+let joyPointer=null;
+
+function joystickMove(e){
+const r=joy.getBoundingClientRect();
+let dx=e.clientX-(r.left+r.width/2);
+let dy=e.clientY-(r.top+r.height/2);
+let max=r.width*.34;
+let d=Math.hypot(dx,dy);
+
+if(d>max){
+dx=dx/d*max;
+dy=dy/d*max;
+}
+
+joyX=dx/max;
+joyY=dy/max;
+
+stick.style.transform=
+`translate(${dx}px,${dy}px)`;
+}
+
+joy.addEventListener("pointerdown",e=>{
+joyPointer=e.pointerId;
+joy.setPointerCapture(e.pointerId);
+joystickMove(e);
+});
+
+joy.addEventListener("pointermove",e=>{
+if(e.pointerId===joyPointer)joystickMove(e);
+});
+
+function stopJoy(e){
+if(e.pointerId!==joyPointer)return;
+joyPointer=null;
+joyX=0;
+joyY=0;
+stick.style.transform="translate(0,0)";
+}
+
+joy.addEventListener("pointerup",stopJoy);
+joy.addEventListener("pointercancel",stopJoy);
+
+window.addEventListener("keydown",e=>{
+keys[e.key]=true;
+});
+
+window.addEventListener("keyup",e=>{
+keys[e.key]=false;
+});
+
+$("collectBtn").onclick=collectResources;
+$("farmBtn").onclick=farm;
+$("followBtn").onclick=toggleFollow;
+
+$("landBtn").onclick=()=>{
+say("You are already exploring your island!");
+};
+
+$("attackBtn").onclick=()=>{
+say("No enemies nearby!");
+};
+
+$("fireBtn").onclick=()=>{
+say("No target in range!");
+};
+
+$("raidBtn").onclick=()=>{
+say("Prepare your warriors before raiding!");
+};
+
+$("shopBtn").onclick=openShop;
+$("closePanel").onclick=()=>{
+$("panel").style.display="none";
+};
+
+$("resetBtn").onclick=()=>{
+if(confirm("Reset your entire island world?")){
+localStorage.removeItem("vyron_island_world");
+location.reload();
+}
+};
+const shopItems=[
+{name:"🪓 Wooden House",price:50,wood:20,type:"house"},
+{name:"🛡️ Warrior Training",price:40,wood:15,type:"warrior"},
+{name:"🌱 Farm Upgrade",price:60,wood:20,type:"farm"},
+{name:"⛵ Boat Upgrade",price:100,wood:35,type:"boat"},
+{name:"🏰 Defence Tower",price:120,wood:50,type:"tower"},
+{name:"❤️ Health Recovery",price:30,wood:0,type:"health"}
+];
+
+function openShop(){
+$("panelTitle").textContent="Island Shop";
+$("panelInfo").textContent="Build and upgrade your island using coins and wood.";
+
+const items=$("items");
+items.innerHTML="";
+
+for(const item of shopItems){
+const btn=document.createElement("button");
+btn.textContent=item.name+" — "+item.price+" coins, "+item.wood+" wood";
+
+btn.onclick=()=>buyItem(item);
+items.appendChild(btn);
+}
+
+$("panel").style.display="block";
+}
+
+function buyItem(item){
+if(state.coins<item.price||state.wood<item.wood){
+say("Not enough resources!");
+return;
+}
+
+state.coins-=item.price;
+state.wood-=item.wood;
+
+if(item.type==="house"){
+state.buildings.push({type:"house",x:450,y:650});
+say("House constructed!");
+}
+
+if(item.type==="warrior"){
+state.warriors.push({
+x:450+Math.random()*50,
+y:850+Math.random()*50,
+health:100,
+alive:true
+});
+say("New warrior recruited!");
+}
+
+if(item.type==="farm"){
+state.farm++;
+say("Farm upgraded!");
+}
+
+if(item.type==="boat"){
+state.boatHealth=100;
+say("Boat upgraded!");
+}
+
+if(item.type==="tower"){
+state.buildings.push({type:"tower",x:350+Math.random()*200,y:650+Math.random()*200});
+say("Defence tower built!");
+}
+
+if(item.type==="health"){
+state.health=100;
+say("Player health restored!");
+}
+
+updateHUD();
+save();
+openShop();
+}
+
+function drawBuildings(){
+for(const b of state.buildings){
+ctx.save();
+ctx.translate(b.x,b.y);
+
+if(b.type==="house"){
+ctx.fillStyle="#9b613d";
+ctx.fillRect(-25,-15,50,35);
+ctx.fillStyle="#bd473b";
+ctx.beginPath();
+ctx.moveTo(-32,-15);
+ctx.lineTo(0,-42);
+ctx.lineTo(32,-15);
+ctx.closePath();
+ctx.fill();
+}
+
+if(b.type==="tower"){
+ctx.fillStyle="#8d969c";
+ctx.fillRect(-16,-30,32,55);
+ctx.fillStyle="#c4d2d6";
+ctx.fillRect(-21,-35,42,9);
+}
+
+ctx.restore();
+}
+}
+
+const originalRenderWorld=renderWorld;
+renderWorld=function(){
+originalRenderWorld();
+drawBuildings();
+};
+// PART 7 — START GAME AND LOAD SAVED WORLD
+
+function startGame() {
+  load();
+
+  if (!state.worldCreated) {
+    makeWorld();
+    state.worldCreated = true;
+    save();
+  }
+
+  const startScreen = document.getElementById("start");
+  if (startScreen) {
+    startScreen.style.display = "none";
+  }
+
+  const crashIntro = document.getElementById("crashIntro");
+
+  if (crashIntro) {
+    crashIntro.style.display = "flex";
+
+    setTimeout(() => {
+      crashIntro.style.display = "none";
+      gameLoop();
+    }, 4500);
+  } else {
+    gameLoop();
+  }
+}
+
+// Connect the start button
+const startButton = document.querySelector("#start button");
+
+if (startButton) {
+  startButton.onclick = startGame;
+}
+
+// Save progress automatically
+setInterval(() => {
+  if (state.worldCreated) {
+    save();
+  }
+}, 5000);
+
+// Prepare the game screen
+resize();
+window.addEventListener("resize", resize);
+// PART 8 — MAIN GAME LOOP
+
+let lastFrameTime = 0;
+let gameRunning = false;
+
+function gameLoop(timestamp = 0) {
+  if (gameRunning) return;
+
+  gameRunning = true;
+
+  function frame(now) {
+    const delta = Math.min((now - lastFrameTime) / 1000, 0.05);
+    lastFrameTime = now;
+
+    if (typeof updateGame === "function") {
+      updateGame(delta);
+    }
+
+    if (typeof renderWorld === "function") {
+      renderWorld();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+}
+// PART 9 — PLAYER STATUS DISPLAY
+
+function updateHUD() {
+  const coins = document.getElementById("coins");
+  const wood = document.getElementById("wood");
+  const food = document.getElementById("food");
+
+  if (coins) coins.textContent = state.coins;
+  if (wood) wood.textContent = state.wood;
+  if (food) food.textContent = state.food;
+}
+
+// Update resource display regularly
+setInterval(updateHUD, 300);
+
+// Update once when the game loads
+updateHUD();
+// PART 10 — PLAYER PROFILE
+
+function setPlayerName() {
+  const name = prompt("Enter your captain name:");
+
+  if (name && name.trim()) {
+    state.playerName = name.trim().slice(0, 18);
+    save();
+    updateProfile();
+  }
+}
+
+function updateProfile() {
+  let profile = document.getElementById("playerProfile");
+
+  if (profile) {
+    profile.textContent =
+      "Captain: " + (state.playerName || "Player");
+  }
+}
+
+updateProfile();
+// PART 11 — RESTART AND CONTINUE
+
+function continueGame() {
+  load();
+  updateHUD();
+  updateProfile();
+  startGame();
+}
+
+function restartGame() {
+  if (!confirm("Restart your island adventure?")) return;
+
+  localStorage.removeItem("islandSave");
+
+  location.reload();
+}
+
+// Connect buttons
+const restartButton = document.getElementById("restartButton");
+const continueButton = document.getElementById("continueButton");
+
+if (restartButton) {
+  restartButton.onclick = restartGame;
+}
+
+if (continueButton) {
+  continueButton.onclick = continueGame;
+}
+// PART 12 — FINAL GAME SETUP
+
+// Prevent accidental page scrolling while playing
+document.addEventListener("touchmove", function(event) {
+  if (event.target.closest("#game")) {
+    event.preventDefault();
+  }
+}, { passive: false });
+
+// Keep the game in landscape layout
+function setGameLayout() {
+  const screen = document.getElementById("screen");
+
+  if (screen) {
+    screen.style.aspectRatio = "16 / 9";
+    screen.style.width = "min(100vw, 177.78vh)";
+    screen.style.height = "auto";
+  }
+}
+
+setGameLayout();
+window.addEventListener("resize", setGameLayout);
+
+// Save when the page is closed
+window.addEventListener("pagehide", save);
+// PART 13 — FINAL INITIALIZATION
+
+load();
+
+if (typeof updateHUD === "function") {
+  updateHUD();
+}
+
+if (typeof updateProfile === "function") {
+  updateProfile();
+}
+
+console.log("Island Survival loaded successfully!");
+
+</script>
+</body>
+</html>
